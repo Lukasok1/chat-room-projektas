@@ -30,7 +30,7 @@ describe("ChatRoomService - Integracinis testas (turinio publikavimas, valdiklia
     expect(activeWidgets.some((w) => w.key === "search")).toBe(true);
 
     // 5. Lankytojas randa kambarį ir išsiunčia komentarą
-    const rooms = service.getPublishedPosts({ query: "Automatizuotas" });
+    const rooms = service.getPublishedPosts({ query: "GitHub Actions testus" });
     expect(rooms.length).toBe(1);
 
     const commentRes = service.addComment(
