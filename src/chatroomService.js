@@ -17,7 +17,7 @@
         { id: 1, name: "#chat" },
         { id: 2, name: "#javascript" },
         { id: 3, name: "#mysql" }
-      ];
+      ];//
       this.posts = [
         {
           id: 1,
