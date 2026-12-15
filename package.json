@@ -1,0 +1,31 @@
+{
+  "name": "chat-room-cms-project",
+  "version": "1.0.0",
+  "description": "Pokalbiu kambario (Chat Room) turinio publikavimo ir valdymo sistema su admin skydeliu, testais ir GitHub Actions CI/CD",
+  "main": "src/chatroomService.js",
+  "scripts": {
+    "test": "jest --coverage",
+    "test:unit": "jest tests/chatroom.unit.test.js --coverage",
+    "test:integration": "jest tests/chatroom.integration.test.js",
+    "start": "npx http-server . -p 8080"
+  },
+  "author": "Lukas Gasiulis",
+  "license": "MIT",
+  "devDependencies": {
+    "jest": "^29.7.0"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "collectCoverageFrom": [
+      "src/**/*.js"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "branches": 70,
+        "functions": 70,
+        "lines": 70,
+        "statements": 70
+      }
+    }
+  }
+}

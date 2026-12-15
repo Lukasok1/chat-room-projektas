@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat Room — Turinio publikavimo ir valdymo sistema</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <h1>Chat Room — Pokalbių kambario sistema</h1>
+    <span class="subtitle">Autorius: Lukas Gasiulis | DB: chatroom_db (MySQL 8.0)</span>
+  </div>
+  <nav class="nav-tabs">
+    <button id="tab-public" class="nav-btn active" type="button">Viešas Chat Room</button>
+    <button id="tab-admin" class="nav-btn" type="button">Admin skydelis (/wp-admin)</button>
+    <button id="tab-migration" class="nav-btn" type="button">Duomenų migracija (SQL)</button>
+  </nav>
+</header>
+
+<!-- VIEW 1: VIEŠAS CHAT ROOM -->
+<main id="view-public" class="layout">
+  <section class="content">
+    <div class="section-header">
+      <div>
+        <h2>Publikuoti pokalbių kambariai</h2>
+        <p id="active-filter-label" class="muted">Rodomi visi publikuoti kambariai</p>
+      </div>
+      <button id="btn-reset-filters" class="btn btn-secondary" type="button">Rodyti visus</button>
+    </div>
+    <div id="rooms-list"></div>
+  </section>
+
+  <aside class="sidebar">
+    <div id="widget-box-search" class="widget">
+      <h3>Search (Paieška)</h3>
+      <input id="search-input" type="search" placeholder="Ieškoti pagal temą arba tekstą..." />
+    </div>
+
+    <div id="widget-box-categories" class="widget">
+      <h3>Categories (Kategorijos)</h3>
+      <ul id="sidebar-categories" class="list-clean"></ul>
+    </div>
+
+    <div id="widget-box-tags" class="widget">
+      <h3>Tags (Žymos)</h3>
+      <div id="sidebar-tags" class="tag-cloud"></div>
+    </div>
+
+    <div id="widget-box-comments" class="widget">
+      <h3>Comments (Naujausi komentarai)</h3>
+      <ul id="sidebar-comments" class="list-clean small-text"></ul>
+    </div>
+
+    <div id="widget-box-links" class="widget">
+      <h3>Links (Naudingos nuorodos)</h3>
+      <ul id="sidebar-links" class="list-clean small-text"></ul>
+    </div>
+  </aside>
+</main>
+
+<!-- VIEW 2: ADMIN SKYDELIS (/wp-admin) -->
+<section id="view-admin" class="container hidden">
+  <div id="admin-login-card" class="card login-card">
+    <h2>Prisijungimas prie administratoriaus skydelio (/wp-admin)</h2>
+    <p class="muted">Prisijungimo duomenys: <strong>admin</strong> / <strong>admin123</strong></p>
+    <form id="admin-login-form" class="form-stack">
+      <label>Naudotojo vardas
+        <input type="text" id="login-username" value="admin" required />
+      </label>
+      <label>Slaptažodis
+        <input type="password" id="login-password" value="admin123" required />
+      </label>
+      <div id="login-error" class="error-msg"></div>
+      <button type="submit" class="btn btn-primary">Prisijungti (Log In)</button>
+    </form>
+  </div>
+
+  <div id="admin-dashboard" class="hidden">
+    <div class="admin-bar">
+      <span>Prisijungta kaip: <strong>admin</strong></span>
+      <div class="admin-actions">
+        <button id="btn-reset-storage" class="btn btn-secondary" type="button">Atstatyti pradinius duomenis</button>
+        <button id="btn-admin-logout" class="btn btn-danger" type="button">Atsijungti</button>
+      </div>
+    </div>
+
+    <div class="admin-grid">
+      <div class="card">
+        <h3>Posts &rarr; Add New (Naujas pokalbių kambarys)</h3>
+        <form id="form-new-post" class="form-stack">
+          <label>Kambario pavadinimas
+            <input type="text" id="post-title" placeholder="Pvz., Nauja tema diskusijai" required />
+          </label>
+          <label>Aprašymas / Turinys
+            <textarea id="post-content" rows="3" placeholder="Įveskite kokybišką kambario aprašymą..." required></textarea>
+          </label>
+          <label>Kategorija
+            <select id="post-category"></select>
+          </label>
+          <label>Žymos (pažymėkite kelias)
+            <div id="post-tags-checkboxes" class="checkbox-group"></div>
+          </label>
+          <label>Būsena
+            <select id="post-status">
+              <option value="publish">Publish (Publikuoti viešai)</option>
+              <option value="draft">Draft (Juodraštis)</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-primary">Publish</button>
+        </form>
+      </div>
+
+      <div class="form-stack">
+        <div class="card">
+          <h3>Categories (Nauja kategorija)</h3>
+          <form id="form-new-category" class="inline-form">
+            <input type="text" id="new-category-name" placeholder="Kategorijos pavadinimas" required />
+            <button type="submit" class="btn btn-primary">Publish</button>
+          </form>
+          <div id="admin-categories-list" class="pill-list"></div>
+        </div>
+
+        <div class="card">
+          <h3>Tags (Nauja žyma)</h3>
+          <form id="form-new-tag" class="inline-form">
+            <input type="text" id="new-tag-name" placeholder="#žyma" required />
+            <button type="submit" class="btn btn-primary">Publish</button>
+          </form>
+          <div id="admin-tags-list" class="pill-list"></div>
+        </div>
+
+        <div class="card">
+          <h3>Appearance &rarr; Widgets (Šoninės juostos valdikliai)</h3>
+          <p class="muted small-text">Pasirinkite, kurie valdikliai rodomi viešajame puslapyje:</p>
+          <div id="admin-widgets-list" class="form-stack"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 20px;">
+      <h3>All Posts (Visi sukurti pokalbių kambariai)</h3>
+      <table class="data-table">
+        <thead>
+        <tr>
+          <th>ID</th>
+          <th>Pavadinimas</th>
+          <th>Kategorija</th>
+          <th>Žymos</th>
+          <th>Būsena</th>
+          <th>Veiksmai</th>
+        </tr>
+        </thead>
+        <tbody id="admin-posts-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- VIEW 3: DUOMENŲ MIGRACIJA (SQL) -->
+<section id="view-migration" class="container hidden">
+  <div class="card">
+    <h2>Duomenų migracija į duomenų bazę ir iš jos (chatroom_db)</h2>
+    <p class="muted">Visi veiksmai (publikavimas, kategorijos, žymos, valdikliai, komentarai ir paieška) fiksuojami žemiau pateiktame SQL užklausų žurnale.</p>
+    <div class="migration-flow">
+      <div class="flow-box flow-in">
+        <h4>1. Migracija Į duomenų bazę (INSERT / UPDATE / DELETE)</h4>
+        <p>Administratoriaus ir lankytojų įvestys validuojamos ir įrašomos į lenteles: <code>posts</code>, <code>categories</code>, <code>tags</code>, <code>post_tags</code>, <code>comments</code>, <code>widgets</code>.</p>
+      </div>
+      <div class="flow-arrow">&harr;</div>
+      <div class="flow-box flow-out">
+        <h4>2. Migracija IŠ duomenų bazės (SELECT + LEFT JOIN)</h4>
+        <p>Viešasis puslapis nuskaito tik publikuotus įrašus (<code>status = 'publish'</code>) ir aktyvius valdiklius (<code>is_enabled = 1</code>).</p>
+      </div>
+    </div>
+
+    <div class="section-header" style="margin-top:16px;">
+      <h3>Gyvas SQL migracijos užklausų žurnalas</h3>
+      <button id="btn-export-sql" class="btn btn-primary" type="button">Atsisiųsti SQL eksportą (.sql)</button>
+    </div>
+    <div id="sql-log-container" class="sql-console"></div>
+  </div>
+</section>
+
+<script src="src/chatroomService.js"></script>
+<script>
+  const STORAGE_KEY = "chatroom_cms_state_v1";
+  const service = new window.ChatRoomApp.ChatRoomService();
+
+  function loadSavedState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed.categories) service.categories = parsed.categories;
+      if (parsed.tags) service.tags = parsed.tags;
+      if (parsed.posts) service.posts = parsed.posts;
+      if (parsed.comments) service.comments = parsed.comments;
+      if (parsed.widgets) service.widgets = parsed.widgets;
+      if (parsed.migrationLog) service.migrationLog = parsed.migrationLog;
+    } catch (e) {
+      console.warn("Nepavyko atkurti išsaugotos būsenos:", e);
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        categories: service.categories,
+        tags: service.tags,
+        posts: service.posts,
+        comments: service.comments,
+        widgets: service.widgets,
+        migrationLog: service.migrationLog.slice(-50)
+      }));
+    } catch (e) {
+      console.warn("Nepavyko išsaugoti būsenos:", e);
+    }
+  }
+
+  loadSavedState();
+
+  let uiFilter = {
+    categoryId: null,
+    tagId: null,
+    query: ""
+  };
+
+  const views = {
+    public: document.getElementById("view-public"),
+    admin: document.getElementById("view-admin"),
+    migration: document.getElementById("view-migration")
+  };
+  const tabs = {
+    public: document.getElementById("tab-public"),
+    admin: document.getElementById("tab-admin"),
+    migration: document.getElementById("tab-migration")
+  };
+
+  function switchTab(target) {
+    Object.keys(views).forEach((key) => {
+      views[key].classList.toggle("hidden", key !== target);
+      tabs[key].classList.toggle("active", key === target);
+    });
+    renderAll();
+  }
+
+  tabs.public.addEventListener("click", () => switchTab("public"));
+  tabs.admin.addEventListener("click", () => switchTab("admin"));
+  tabs.migration.addEventListener("click", () => switchTab("migration"));
+
+  function renderPublicView() {
+    Object.keys(service.widgets).forEach((key) => {
+      const box = document.getElementById("widget-box-" + key);
+      if (box) {
+        box.classList.toggle("hidden", !service.widgets[key].enabled);
+      }
+    });
+
+    const catUl = document.getElementById("sidebar-categories");
+    catUl.innerHTML = "";
+    service.categories.forEach((cat) => {
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "link-btn" + (uiFilter.categoryId === cat.id ? " selected" : "");
+      btn.textContent = cat.name;
+      btn.addEventListener("click", () => {
+        uiFilter.categoryId = uiFilter.categoryId === cat.id ? null : cat.id;
+        renderPublicView();
+      });
+      li.appendChild(btn);
+      catUl.appendChild(li);
+    });
+
+    const tagsDiv = document.getElementById("sidebar-tags");
+    tagsDiv.innerHTML = "";
+    service.tags.forEach((tag) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tag-btn" + (uiFilter.tagId === tag.id ? " selected" : "");
+      btn.textContent = tag.name;
+      btn.addEventListener("click", () => {
+        uiFilter.tagId = uiFilter.tagId === tag.id ? null : tag.id;
+        renderPublicView();
+      });
+      tagsDiv.appendChild(btn);
+    });
+
+    const commentsUl = document.getElementById("sidebar-comments");
+    commentsUl.innerHTML = "";
+    const recentComments = [...service.comments].slice(-5).reverse();
+    if (!recentComments.length) {
+      commentsUl.innerHTML = "<li class='muted'>Komentarų dar nėra</li>";
+    } else {
+      recentComments.forEach((c) => {
+        const post = service.posts.find((p) => p.id === c.postId);
+        const li = document.createElement("li");
+        li.innerHTML = `<strong>${c.userName}</strong> (${post ? post.title : "Kambarys"}): "${c.message}"`;
+        commentsUl.appendChild(li);
+      });
+    }
+
+    const linksUl = document.getElementById("sidebar-links");
+    linksUl.innerHTML = "";
+    service.links.forEach((lnk) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<a href="${lnk.url}" target="_blank" rel="noopener">${lnk.title}</a>`;
+      linksUl.appendChild(li);
+    });
+
+    const activeParts = [];
+    if (uiFilter.categoryId) {
+      const c = service.categories.find((x) => x.id === uiFilter.categoryId);
+      if (c) activeParts.push("Kategorija: " + c.name);
+    }
+    if (uiFilter.tagId) {
+      const t = service.tags.find((x) => x.id === uiFilter.tagId);
+      if (t) activeParts.push("Žyma: " + t.name);
+    }
+    if (uiFilter.query.trim()) {
+      activeParts.push('Paieška: "' + uiFilter.query.trim() + '"');
+    }
+    document.getElementById("active-filter-label").textContent = activeParts.length
+            ? "Aktyvūs filtrai — " + activeParts.join(" | ")
+            : "Rodomi visi publikuoti kambariai";
+
+    const posts = service.getPublishedPosts(uiFilter);
+    saveState();
+    const roomsList = document.getElementById("rooms-list");
+    roomsList.innerHTML = "";
+
+    if (!posts.length) {
+      roomsList.innerHTML = "<p class='muted'>Pagal pasirinktus kriterijus pokalbių kambarių nerasta.</p>";
+      return;
+    }
+
+    posts.forEach((post) => {
+      const cat = service.categories.find((c) => c.id === post.categoryId);
+      const postTags = service.tags.filter((t) => post.tagIds.includes(t.id));
+      const postComments = service.comments.filter((c) => c.postId === post.id);
+
+      const card = document.createElement("article");
+      card.className = "room-card";
+      card.innerHTML = `
+          <div class="room-meta">
+            <span class="badge">${cat ? cat.name : "Be kategorijos"}</span>
+            <span class="muted small-text">Autorius: ${post.author} | ${post.createdAt || ""}</span>
+          </div>
+          <h3>${post.title}</h3>
+          <p>${post.content}</p>
+          <div class="room-tags">
+            ${postTags.map((t) => `<span class="tag-pill">${t.name}</span>`).join(" ")}
+          </div>
+          <div class="chat-box">
+            <h4>Pokalbio žinutės (${postComments.length})</h4>
+            <div class="messages-list">
+              ${
+              postComments.length
+                      ? postComments.map((cm) => `<div class="chat-msg"><strong>${cm.userName}:</strong> ${cm.message}</div>`).join("")
+                      : "<p class='muted small-text'>Būkite pirmas ir parašykite žinutę šiame kambaryje!</p>"
+      }
+            </div>
+            <form class="chat-form">
+              <input type="text" name="userName" placeholder="Jūsų vardas" required />
+              <input type="text" name="message" placeholder="Rašykite žinutę..." required />
+              <button type="submit" class="btn btn-primary">Siųsti</button>
+            </form>
+          </div>
+        `;
+
+      card.querySelector(".chat-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const userName = e.target.userName.value;
+        const message = e.target.message.value;
+        const res = service.addComment(post.id, userName, message);
+        if (res.ok) {
+          saveState();
+          renderAll();
+        } else {
+          alert(res.error);
+        }
+      });
+
+      roomsList.appendChild(card);
+    });
+  }
+
+  const searchInput = document.getElementById("search-input");
+  searchInput.addEventListener("input", (e) => {
+    uiFilter.query = e.target.value;
+    renderPublicView();
+  });
+
+  document.getElementById("btn-reset-filters").addEventListener("click", () => {
+    uiFilter = { categoryId: null, tagId: null, query: "" };
+    searchInput.value = "";
+    renderPublicView();
+  });
+
+  function renderAdminView() {
+    const loginCard = document.getElementById("admin-login-card");
+    const dashboard = document.getElementById("admin-dashboard");
+
+    loginCard.classList.toggle("hidden", service.isAuthenticated);
+    dashboard.classList.toggle("hidden", !service.isAuthenticated);
+
+    if (!service.isAuthenticated) return;
+
+    const catSelect = document.getElementById("post-category");
+    catSelect.innerHTML = service.categories
+            .map((c) => `<option value="${c.id}">${c.name}</option>`)
+            .join("");
+
+    const tagsBox = document.getElementById("post-tags-checkboxes");
+    tagsBox.innerHTML = service.tags
+            .map((t) => `<label class="chk-item"><input type="checkbox" value="${t.id}" /> ${t.name}</label>`)
+            .join("");
+
+    document.getElementById("admin-categories-list").innerHTML = service.categories
+            .map((c) => `<span class="tag-pill">${c.name}</span>`)
+            .join(" ");
+
+    document.getElementById("admin-tags-list").innerHTML = service.tags
+            .map((t) => `<span class="tag-pill">${t.name}</span>`)
+            .join(" ");
+
+    const widgetsDiv = document.getElementById("admin-widgets-list");
+    widgetsDiv.innerHTML = "";
+    Object.values(service.widgets).forEach((w) => {
+      const label = document.createElement("label");
+      label.className = "chk-item";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = w.enabled;
+      cb.addEventListener("change", () => {
+        service.setWidgetEnabled(w.key, cb.checked);
+        saveState();
+        renderMigrationView();
+      });
+      label.appendChild(cb);
+      label.append(" " + w.label);
+      widgetsDiv.appendChild(label);
+    });
+
+    const tbody = document.getElementById("admin-posts-tbody");
+    tbody.innerHTML = "";
+    service.posts.forEach((p) => {
+      const cat = service.categories.find((c) => c.id === p.categoryId);
+      const pTags = service.tags.filter((t) => p.tagIds.includes(t.id)).map((t) => t.name).join(", ");
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+          <td>${p.id}</td>
+          <td>${p.title}</td>
+          <td>${cat ? cat.name : "—"}</td>
+          <td>${pTags || "—"}</td>
+          <td><span class="badge">${p.status}</span></td>
+          <td><button type="button" class="btn btn-danger btn-sm">Šalinti</button></td>
+        `;
+      tr.querySelector("button").addEventListener("click", () => {
+        service.deletePost(p.id);
+        saveState();
+        renderAll();
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  document.getElementById("admin-login-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const user = document.getElementById("login-username").value;
+    const pass = document.getElementById("login-password").value;
+    const res = service.login(user, pass);
+    const errEl = document.getElementById("login-error");
+    if (res.ok) {
+      errEl.textContent = "";
+      saveState();
+      renderAll();
+    } else {
+      errEl.textContent = res.error;
+    }
+  });
+
+  document.getElementById("btn-admin-logout").addEventListener("click", () => {
+    service.logout();
+    renderAdminView();
+  });
+
+  document.getElementById("btn-reset-storage").addEventListener("click", () => {
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  });
+
+  document.getElementById("form-new-post").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const title = document.getElementById("post-title").value;
+    const content = document.getElementById("post-content").value;
+    const categoryId = Number(document.getElementById("post-category").value);
+    const status = document.getElementById("post-status").value;
+    const tagIds = Array.from(
+            document.querySelectorAll("#post-tags-checkboxes input:checked")
+    ).map((cb) => Number(cb.value));
+
+    const res = service.publishPost({ title, content, categoryId, tagIds, status });
+    if (res.ok) {
+      e.target.reset();
+      saveState();
+      renderAll();
+      alert("Pokalbių kambarys sėkmingai publikuotas!");
+    } else {
+      alert(res.error);
+    }
+  });
+
+  document.getElementById("form-new-category").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = document.getElementById("new-category-name");
+    const res = service.addCategory(input.value);
+    if (res.ok) {
+      input.value = "";
+      saveState();
+      renderAll();
+    } else {
+      alert(res.error);
+    }
+  });
+
+  document.getElementById("form-new-tag").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = document.getElementById("new-tag-name");
+    const res = service.addTag(input.value);
+    if (res.ok) {
+      input.value = "";
+      saveState();
+      renderAll();
+    } else {
+      alert(res.error);
+    }
+  });
+
+  function renderMigrationView() {
+    const container = document.getElementById("sql-log-container");
+    container.innerHTML = "";
+    [...service.migrationLog].reverse().forEach((entry) => {
+      const div = document.createElement("div");
+      div.className = "sql-entry " + (entry.direction === "IN" ? "sql-in" : "sql-out");
+      div.innerHTML = `<span class="sql-dir">[${entry.direction === "IN" ? "Į DB" : "IŠ DB"}]</span> <span class="sql-time">${entry.timestamp}</span><br/><code>${entry.sql}</code>`;
+      container.appendChild(div);
+    });
+  }
+
+  document.getElementById("btn-export-sql").addEventListener("click", () => {
+    const sqlText = service.migrationLog
+            .map((m) => `-- [${m.direction}] ${m.timestamp}\n${m.sql}`)
+            .join("\n\n");
+    const blob = new Blob([sqlText], { type: "text/sql;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "chatroom_migration_export.sql";
+    a.click();
+  });
+
+  function renderAll() {
+    renderPublicView();
+    renderAdminView();
+    renderMigrationView();
+  }
+
+  renderAll();
+</script>
+</body>
+</html>
