@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<coverage generated="1797352270953" clover="3.2.0">
-  <project timestamp="1797352270953" name="All files">
+<coverage generated="1797354334493" clover="3.2.0">
+  <project timestamp="1797354334493" name="All files">
     <metrics statements="99" coveredstatements="97" conditionals="90" coveredconditionals="82" methods="31" coveredmethods="31" elements="220" coveredelements="210" complexity="0" loc="99" ncloc="99" packages="1" files="1" classes="1"/>
     <file name="chatroomService.js" path="C:\Users\luk4s\Desktop\chat-room-projektas v1\src\chatroomService.js">
       <metrics statements="99" coveredstatements="97" conditionals="90" coveredconditionals="82" methods="31" coveredmethods="31"/>

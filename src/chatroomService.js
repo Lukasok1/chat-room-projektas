@@ -12,7 +12,7 @@
         { id: 1, name: "Bendri pokalbiai" },
         { id: 2, name: "Programavimas" },
         { id: 3, name: "Duomenų bazės" }
-      ];
+      ];//
       this.tags = [
         { id: 1, name: "#chat" },
         { id: 2, name: "#javascript" },
