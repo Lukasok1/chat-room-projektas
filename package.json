@@ -4,7 +4,7 @@
   "description": "Pokalbiu kambario (Chat Room) turinio publikavimo ir valdymo sistema su admin skydeliu, testais ir GitHub Actions CI/CD",
   "main": "src/chatroomService.js",
   "scripts": {
-    "test": "jest --coverage",
+    "test": "npx jest --coverage",
     "test:unit": "jest tests/chatroom.unit.test.js --coverage",
     "test:integration": "jest tests/chatroom.integration.test.js",
     "start": "npx http-server . -p 8080"
